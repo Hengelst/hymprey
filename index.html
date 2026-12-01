@@ -60,6 +60,11 @@
     background: var(--blue); color: #fff; font-weight: 600; }
   .ctrl button:disabled { background: var(--track); color: var(--grey); }
   .ctrl .msg { font-size: 14px; color: var(--grey); margin-top: 8px; min-height: 1.2em; }
+  #gauges .gauge:first-child { cursor: pointer; }
+  .hstate { font-size: 17px; font-weight: 600; margin: 10px 2px 4px; }
+  .hsub { font-size: 14px; color: var(--grey); margin: 0 2px 10px; }
+  #heatBtn.stop { background: var(--track); color: var(--text); border: 2px solid var(--text); }
+  #heatBtn.go { background: var(--orange); }
   footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 16px; }
 </style>
 </head>
@@ -76,6 +81,13 @@
     <div class="ctrl" id="ctrl" hidden>
       <button id="fridgeBtn">Koelkast</button>
       <div class="msg" id="ctrlMsg"></div>
+    </div>
+    <div class="ctrl" id="hctrl" hidden>
+      <div class="tiles" id="hTiles" style="margin-top:0"></div>
+      <div class="hstate" id="hState"></div>
+      <div class="hsub" id="hSub"></div>
+      <button id="heatBtn">Verwarmen</button>
+      <div class="msg" id="heatMsg"></div>
     </div>
     <div class="ctrl" id="bctrl" hidden>
       <div class="tiles"><div class="tile"><div class="label">Boiler</div><div class="value" id="bState">--</div></div></div>
@@ -225,8 +237,10 @@ function render() {
   const g = [];
 
   // Accu (SOC)
+  const hv = d.accuverw, hvOn = hv && hv.beurt && hv.age >= 0 && hv.age < 60;
   if (ok(a)) g.push(gaugeHTML({ name: "Accu", value: a.soc, min: 0, max: 100, text: fmt(a.soc, 0), unit: "%",
-    sub: a.ttg >= 0 && a.a < 0 ? "nog " + ttgText(a.ttg) : (a.a > 0.05 ? "laadt" : ""), subColor: "" }));
+    sub: hvOn ? (hv.aan ? "verwarmt" : "verwarmen gepauzeerd") : a.ttg >= 0 && a.a < 0 ? "nog " + ttgText(a.ttg) : (a.a > 0.05 ? "laadt" : ""),
+    subColor: hvOn ? (hv.aan ? "var(--orange)" : "var(--yellow)") : "" }));
   else g.push(gaugeHTML({ name: "Accu", value: null, min: 0, max: 1, text: "--", unit: "%", sub: noSignal(a), subColor: "var(--orange)" }));
 
   // Stroom (vanuit het midden)
@@ -279,6 +293,7 @@ function render() {
   if (gt) t.unshift(gt);
   $("tiles").innerHTML = t.join("");
   renderCtrl(d, k);
+  renderHeat(d);
 
   // Alarm van de SmartShunt
   const al = ok(a) && a.alarm ? ALARMS.filter((_, i) => a.alarm & (1 << i)) : [];
@@ -287,6 +302,88 @@ function render() {
 
   $("foot").textContent = d.up ? `CYD draait ${ago(d.up).replace(" geleden", "")} · stuurt elke ${d.iv} min` : "";
 }
+
+// ---------- accuverwarming (bordje onder de stoel, via de CYD) ----------
+// Tik op de Accu-meter = paneel open/dicht. Verwarmen/Stoppen gaat via de CYD (pincode), die het met Bluetooth doorgeeft.
+const HEAT_BUDGET_AH = 4;
+const HEAT_REASONS = { 1: "gestopt", 2: "klaar: accu warm genoeg", 3: "verwarmen gepauzeerd", 4: "accusensor weg",
+  5: "plaatsensor weg", 6: "gestopt: maximale tijd", 7: "gestopt: budget op", 8: "geen accugegevens",
+  9: "updatestand", 10: "accu al warm genoeg" };
+let heatOpen = store.get("heatOpen") === "1";
+$("gauges").addEventListener("click", e => {
+  const gEl = e.target.closest(".gauge");
+  if (!gEl || gEl !== $("gauges").firstElementChild) return;
+  heatOpen = !heatOpen;
+  store.set("heatOpen", heatOpen ? "1" : "0");
+  render();
+  if (heatOpen) $("hctrl").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
+function renderHeat(d) {
+  const h = d.accuverw;
+  $("hctrl").hidden = !heatOpen;
+  if (!heatOpen) return;
+  const btn = $("heatBtn"), msg = $("heatMsg"), stEl = $("hState"), sub = $("hSub");
+  const fresh = h && h.age >= 0 && h.age < 60;
+  const tc = v => v === null || v === undefined ? "--" : fmt(v, 1) + " °C";
+  $("hTiles").innerHTML = tile("Accu", fresh ? tc(h.tb) : "--",
+      fresh && h.tb !== null ? (h.tb >= 8 ? "var(--green)" : h.tb < 5 ? "#9ecfff" : "") : "var(--dim)") +
+    tile("Plaat", fresh ? tc(h.tp) : "--", fresh && h.beurt ? "var(--orange)" : fresh ? "" : "var(--dim)");
+
+  let st = "", col = "var(--grey)", s2 = "";
+  if (!h) st = "Accuverwarming: nog niet gezien door de CYD";
+  else if (!fresh) { st = "Accuverwarming niet bereikbaar"; col = "var(--dim)"; }
+  else if (h.src & 8) { st = "updatestand"; col = "var(--blue)"; }
+  else if (h.beurt && !h.aan) { st = `verwarmen gepauzeerd · ${h.min} min`; col = "var(--yellow)"; }
+  else if (h.beurt) { st = `verwarmt · ${h.min} min`; col = "var(--orange)"; }
+  else if (!(h.fl & 8)) { st = "accusensor weg"; col = "var(--red)"; }
+  else if (!(h.fl & 16)) { st = "plaatsensor weg"; col = "var(--red)"; }
+  else if (h.fl & 4) { st = "laden geblokkeerd door kou"; col = "var(--blue)"; }
+  else if (h.r === 2 || h.r === 10) { st = HEAT_REASONS[h.r]; col = "var(--green)"; }
+  else if (h.r === 6 || h.r === 7) { st = HEAT_REASONS[h.r]; col = "var(--orange)"; }
+  else if (h.r === 1) st = "gestopt";
+  else st = "gereed";
+  if (fresh && h.beurt) s2 = `matjes ${fmt(h.ah, 1)} van ${fmt(HEAT_BUDGET_AH, 1)} Ah`;
+  else if (fresh) s2 = h.src & 1 ? "zon beschikbaar" : h.src & 2 ? "230V aanwezig" : h.src & 4 ? "motor laadt" : "geen laadbron";
+  stEl.textContent = st; stEl.style.color = col; sub.textContent = s2;
+
+  const running = fresh && h.beurt;
+  btn.textContent = running ? "Stoppen" : "Verwarmen";
+  btn.className = running ? "stop" : "go";
+  const canStart = fresh && !(h.src & 8) && (h.fl & 8) && (h.fl & 16) && (h.tb === null || h.tb < 8);
+  btn.disabled = !d.rc || !(running || canStart);
+
+  // opdracht onderweg?
+  const pend = store.get("heatCmd");  // "id,stand"
+  const [pid, pwant] = pend ? pend.split(",") : [];
+  msg.textContent = !d.rc ? "Bediening uit (geen pincode ingesteld op de CYD)" : "";
+  if (pid && d.rc && String(d.rc.id) === pid) {
+    if (d.rc.res === "bezig") { msg.textContent = "De camper geeft de opdracht nu door…"; btn.disabled = true; }
+    else if (d.rc.res === "gelukt") msg.textContent = "✓ " + (pwant === "1" ? "Verwarmen gestart" : "Verwarmen gestopt");
+    else if (d.rc.res === "pincode fout") { msg.textContent = "Pincode fout, probeer opnieuw"; store.set("pin", null); }
+    else msg.textContent = "Mislukt (accuverwarming niet bereikbaar?)";
+  } else if (pid) {
+    const min = Math.round((Date.now() - Number(pid)) / 60000);
+    msg.textContent = `Opdracht klaargezet${min > 0 ? " (" + min + " min geleden)" : ""}, de camper haalt hem binnen ${d.iv || 5} min op…`;
+    btn.disabled = true;
+    if (min > 20) { store.set("heatCmd", null); msg.textContent = "Geen reactie van de camper"; btn.disabled = false; }
+  }
+}
+
+$("heatBtn").onclick = () => {
+  if (!last || !client || !client.connected) { alert("Geen verbinding met de server"); return; }
+  const h = last.accuverw || {};
+  const want = h.beurt ? 0 : 1;
+  if (!confirm(want ? "Accu verwarmen starten?" : "Accu verwarmen stoppen?")) return;
+  let pin = store.get("pin");
+  if (!pin) { pin = (prompt("Pincode") || "").trim(); if (!pin) return; store.set("pin", pin); }
+  const id = Date.now();
+  client.publish(topicBase + "/cmd", JSON.stringify({ id, pin, accuverw: want }), { qos: 1, retain: true }, err => {
+    if (err) { $("heatMsg").textContent = "Versturen mislukt"; return; }
+    store.set("heatCmd", id + "," + want);
+    render();
+  });
+};
 
 // ---------- gasfles (Mopeka, via de CYD) ----------
 // De CYD stuurt het percentage voor zomer- (z) en winter-LPG (w); 2 s vasthouden op de tegel = wisselen (bewaard op deze telefoon).
