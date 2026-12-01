@@ -325,6 +325,10 @@ function renderHeat(d) {
   if (!heatOpen) return;
   const btn = $("heatBtn"), msg = $("heatMsg"), stEl = $("hState"), sub = $("hSub");
   const fresh = h && h.age >= 0 && h.age < 60;
+  // minuten zelf doortellen vanaf het bericht (de CYD stuurt maar eens per paar minuten)
+  const sentMs = d.t ? d.t * 1000 : lastArrived;
+  const liveMin = h ? h.min + Math.max(0, Math.floor((Date.now() - sentMs) / 60000)) : 0;
+  const standVan = new Date(sentMs).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
   const tc = v => v === null || v === undefined ? "--" : fmt(v, 1) + " °C";
   $("hTiles").innerHTML = tile("Accu", fresh ? tc(h.tb) : "--",
       fresh && h.tb !== null ? (h.tb >= 8 ? "var(--green)" : h.tb < 5 ? "#9ecfff" : "") : "var(--dim)") +
@@ -334,8 +338,8 @@ function renderHeat(d) {
   if (!h) st = "Accuverwarming: nog niet gezien door de CYD";
   else if (!fresh) { st = "Accuverwarming niet bereikbaar"; col = "var(--dim)"; }
   else if (h.src & 8) { st = "updatestand"; col = "var(--blue)"; }
-  else if (h.beurt && !h.aan) { st = `verwarmen gepauzeerd · ${h.min} min`; col = "var(--yellow)"; }
-  else if (h.beurt) { st = `verwarmt · ${h.min} min`; col = "var(--orange)"; }
+  else if (h.beurt && !h.aan) { st = `verwarmen gepauzeerd · ${liveMin} min`; col = "var(--yellow)"; }
+  else if (h.beurt) { st = `verwarmt · ${liveMin} min`; col = "var(--orange)"; }
   else if (!(h.fl & 8)) { st = "accusensor weg"; col = "var(--red)"; }
   else if (!(h.fl & 16)) { st = "plaatsensor weg"; col = "var(--red)"; }
   else if (h.fl & 4) { st = "laden geblokkeerd door kou"; col = "var(--blue)"; }
@@ -345,6 +349,7 @@ function renderHeat(d) {
   else st = "gereed";
   if (fresh && h.beurt) s2 = `matjes ${fmt(h.ah, 1)} van ${fmt(HEAT_BUDGET_AH, 1)} Ah`;
   else if (fresh) s2 = h.src & 1 ? "zon beschikbaar" : h.src & 2 ? "230V aanwezig" : h.src & 4 ? "motor laadt" : "geen laadbron";
+  if (fresh) s2 += ` · stand van ${standVan}`;
   stEl.textContent = st; stEl.style.color = col; sub.textContent = s2;
 
   const running = fresh && h.beurt;
