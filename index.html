@@ -3,119 +3,313 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0d10">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0c10">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hymphrey">
 <title>Hymphrey</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0d10'/%3E%3Cpath d='M20 70 A33 33 0 1 1 80 70' fill='none' stroke='%232A9DFF' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root {
-    --bg: #0b0d10; --card: #1c1f24; --track: #383c42;
-    --text: #ffffff; --grey: #9aa0a8; --dim: #5a5f66;
-    --blue: #2A9DFF; --green: #36c26b; --yellow: #f2c230; --orange: #ff8a30; --red: #ff4d4d;
+    --bg: #0a0c10; --card: #141820; --card2: #1a2230; --line: rgba(255,255,255,0.06); --track: rgba(255,255,255,0.08);
+    --text: #f4f6f8; --grey: #8a929c; --dim: #5a616b;
+    --blue: #4fb0ff; --blue2: #2b8cff; --green: #34d27b; --yellow: #ffc83c; --orange: #ff8c3c; --red: #ff5a5a; --ice: #6ec8ff;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); }
-  main { max-width: 560px; margin: 0 auto; }
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: radial-gradient(120% 420px at 50% 0%, #13243a 0%, var(--bg) 100%) no-repeat, var(--bg);
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); min-height: 100vh; }
+  main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--blue); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
-  header h1 { margin: 0; font-size: 20px; font-weight: 700; }
-  header .room { font-size: 17px; font-weight: 600; white-space: nowrap; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 0; }
+  .hello { font-size: 13px; color: var(--grey); font-weight: 500; }
+  header h1 { margin: 2px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .status { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--grey); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 0 3px rgba(52,210,123,0.18); }
+  .dot.warn { background: var(--orange); box-shadow: 0 0 0 3px rgba(255,140,60,0.18); }
+  .dot.bad { background: var(--red); box-shadow: 0 0 0 3px rgba(255,90,90,0.18); }
+  .room { display: flex; flex-direction: column; align-items: center; gap: 1px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 9px 14px; color: #ffb547; min-width: 70px; }
+  .room b { font-size: 17px; color: var(--text); }
+  .room span { font-size: 11px; color: var(--grey); }
 
-  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--grey);
-    margin: 0 2px 12px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }
-  .dot.ok { background: var(--green); } .dot.warn { background: var(--orange); } .dot.bad { background: var(--red); }
+  .alarm { display: none; align-items: center; gap: 10px; background: rgba(255,90,90,0.16); border: 1px solid rgba(255,90,90,0.45);
+    color: #ffb3b3; border-radius: 16px; padding: 12px 14px; font-weight: 600; font-size: 14px; }
 
-  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .gauge { background: var(--card); border-radius: 12px; padding: 10px 8px 12px; text-align: center;
-    transition: opacity .3s; }
-  .gauge.off { opacity: .45; }
-  .gauge svg { width: 100%; max-width: 170px; display: block; margin: 0 auto -6px; }
-  .gauge .val { font-size: 30px; font-weight: 700; fill: var(--text); }
-  .gauge .unit { font-size: 13px; fill: var(--grey); }
-  .gauge .name { font-size: 17px; font-weight: 600; }
-  .gauge .sub { font-size: 13px; color: var(--grey); margin-top: 2px; min-height: 1.2em; }
+  .hero { background: linear-gradient(145deg, var(--card2) 0%, var(--card) 100%); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 24px; padding: 18px; display: flex; gap: 18px; align-items: center; }
+  .ring { position: relative; width: 132px; height: 132px; flex: none; }
+  .ring .in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .pct { font-size: 32px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+  .ring .lbl { font-size: 12px; color: var(--grey); text-align: center; max-width: 100px; }
+  .facts { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+  .fact span { display: block; font-size: 12px; color: var(--grey); }
+  .fact b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
-  .tile { background: var(--card); border-radius: 12px; padding: 10px 12px; }
-  .tile .label { font-size: 13px; color: var(--grey); }
-  .tile .value { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mini { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; transition: opacity .3s; min-width: 0; }
+  .mini.off { opacity: .5; }
+  .mini .lbl { font-size: 12px; color: var(--grey); margin-top: 2px; }
+  .mini b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mini small { font-size: 11px; color: var(--grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ic { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+  .ic svg.i { width: 20px; height: 20px; }
 
-  .alarm { display: none; background: var(--red); color: #fff; border-radius: 12px; padding: 10px 14px;
-    margin-bottom: 12px; font-weight: 600; }
+  h2 { margin: 6px 4px 0; font-size: 17px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 small { font-size: 13px; font-weight: 600; color: var(--grey); }
+  section.grp { display: flex; flex-direction: column; gap: 10px; }
+  .note { font-size: 13px; color: var(--grey); padding: 0 6px; line-height: 1.45; }
+  .note:empty { display: none; }
+  .note.good { color: var(--green); } .note.bad { color: var(--orange); }
 
-  .setup { background: var(--card); border-radius: 12px; padding: 16px; }
+  .seg { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .seg button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 17px;
+    border: 0; background: transparent; color: var(--grey); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .seg button.on { background: linear-gradient(160deg, #3aa6ff, #2070e0); color: #fff; box-shadow: 0 6px 18px rgba(42,140,255,0.35); }
+  .seg button.wait { background: rgba(79,176,255,0.16); color: var(--blue); animation: pulse 1.4s ease-in-out infinite; }
+  .seg button:disabled:not(.on) { opacity: .45; cursor: default; }
+  @keyframes pulse { 50% { opacity: .55; } }
+
+  .ctl { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    cursor: pointer; text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 0; }
+  .ctl .top { display: flex; justify-content: space-between; align-items: center; }
+  .ctl .ic { width: 40px; height: 40px; border-radius: 13px; }
+  .ctl .ic svg.i { width: 22px; height: 22px; }
+  .ctl b { display: block; font-size: 16px; font-weight: 700; }
+  .ctl small { display: block; font-size: 13px; color: var(--grey); margin-top: 2px; }
+  .ctl.dis { opacity: .5; cursor: default; }
+  .ctl.hot { background: linear-gradient(160deg, rgba(255,140,60,0.22), rgba(255,140,60,0.06)); border-color: rgba(255,150,70,0.35); }
+  .ctl.hot small { color: #ffb88a; }
+  .ctl.cold { background: linear-gradient(160deg, rgba(43,140,255,0.18), rgba(43,140,255,0.04)); border-color: rgba(79,176,255,0.3); }
+  .ctl.busy .sw { animation: pulse 1.4s ease-in-out infinite; }
+  .sw { width: 44px; height: 26px; border-radius: 13px; background: #2c3139; position: relative; transition: background .2s; flex: none; }
+  .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--grey); transition: all .2s; }
+  .sw.on::after { left: 21px; background: #fff; }
+  .chip { font-size: 12px; color: var(--grey); background: rgba(255,255,255,0.06); border-radius: 8px; padding: 3px 8px; }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .val2 { background: rgba(0,0,0,0.25); border-radius: 14px; padding: 10px 12px; }
+  .val2 span { display: block; font-size: 12px; color: var(--grey); }
+  .val2 b { font-size: 20px; font-weight: 700; }
+  .hstate { font-size: 16px; font-weight: 700; padding: 0 2px; }
+  .big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px; border: 0; border-radius: 15px;
+    background: linear-gradient(160deg, #3aa6ff, #2070e0); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .big.go { background: linear-gradient(160deg, #ffa35c, #ff7a2a); }
+  .big.stop { background: transparent; border: 2px solid var(--text); }
+  .big.grey { background: #2c3139; }
+  .big:disabled { background: #2c3139; color: var(--grey); border-color: transparent; cursor: default; }
+  .big svg.i { width: 18px; height: 18px; }
+
+  .camper { position: relative; height: 104px; border: 2px solid #3a4049; border-radius: 26px 46px 46px 26px; background: rgba(255,255,255,0.02); }
+  .camper .h { position: absolute; top: 50%; transform: translateY(-50%); border-radius: 9px; border: 2px dashed #4a5059;
+    display: flex; align-items: center; justify-content: center; color: var(--orange); }
+  .camper .h.closed { border: 2px solid var(--green); background: rgba(52,210,123,0.14); }
+  .camper .h.open { border: 2px solid var(--orange); background: rgba(255,154,74,0.22); }
+  .camper .h.stale { opacity: .5; }
+  .hl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+  .hl div { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+  .hl i { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 2px dashed var(--grey); }
+  .hl i.closed { background: var(--green); border: 0; } .hl i.open { background: var(--orange); border: 0; }
+  .hl em { font-style: normal; font-weight: 600; margin-left: auto; white-space: nowrap; }
+
+  .mapcard { background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+  #map { height: 220px; background: #1b2028; }
+  #map .leaflet-tile-pane { filter: brightness(0.8) invert(1) contrast(0.9) hue-rotate(200deg) saturate(0.4) brightness(0.9); }
+  .leaflet-container .leaflet-control-attribution { background: rgba(10,12,16,0.7); color: #8a929c; font-size: 10px; }
+  .leaflet-container .leaflet-control-attribution a { color: #8a929c; }
+  .pin { width: 32px; height: 32px; border-radius: 50%; background: var(--blue2); border: 3px solid #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 10px rgba(79,176,255,0.2), 0 4px 12px rgba(0,0,0,0.5); color: #fff; }
+  .pin svg.i { width: 16px; height: 16px; stroke-width: 2; }
+  .mapinfo { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .place { display: flex; align-items: center; gap: 12px; }
+  .place b { display: block; font-size: 15px; font-weight: 600; }
+  .place small { display: block; font-size: 12px; color: var(--grey); margin-top: 2px; }
+
+  .setup { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; }
   .setup p { margin: 0 0 10px; color: var(--grey); }
-  .setup input { width: 100%; font-size: 17px; padding: 10px; border-radius: 8px; border: 1px solid var(--track);
-    background: var(--bg); color: var(--text); }
-  .setup button { margin-top: 10px; width: 100%; font-size: 17px; padding: 10px; border: 0; border-radius: 8px;
-    background: var(--blue); color: #fff; font-weight: 600; }
-  .ctrl { background: var(--card); border-radius: 12px; padding: 12px; margin-top: 10px; }
-  .ctrl button { width: 100%; font-size: 17px; padding: 12px; border: 0; border-radius: 8px;
-    background: var(--blue); color: #fff; font-weight: 600; }
-  .ctrl button:disabled { background: var(--track); color: var(--grey); }
-  .ctrl .msg { font-size: 14px; color: var(--grey); margin-top: 8px; min-height: 1.2em; }
-  #gauges .gauge:first-child { cursor: pointer; }
-  .hstate { font-size: 17px; font-weight: 600; margin: 10px 2px 4px; }
-  .hsub { font-size: 14px; color: var(--grey); margin: 0 2px 10px; }
-  #heatBtn.stop { background: var(--track); color: var(--text); border: 2px solid var(--text); }
-  #heatBtn.go { background: var(--orange); }
-  footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 16px; }
+  .setup input { width: 100%; font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid #2c3139; background: var(--bg); color: var(--text); }
+  .setup .big { margin-top: 10px; }
+  footer { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--dim); font-size: 12px; margin-top: 6px; text-align: center; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bat" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M10 9.5 8 12h3l-2 2.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-garage" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></symbol>
+  <symbol id="i-tent" viewBox="0 0 24 24"><path d="M3 20 12 4l9 16z"/><path d="M12 11l-3.5 9M12 11l3.5 9"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v9"/><path d="M5.6 6.6a8 8 0 1 0 12.8 0"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.7 17.7 8.3a8 8 0 1 1-11.3 0z"/><path d="M9 14a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-fridge" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M5 10h14M8.5 5v2.5M8.5 13v4"/></symbol>
+  <symbol id="i-heat" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M8 3c-1.2 1.5 1.2 3 0 4.5S9.2 10.5 8 12M12 3c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5M16 3c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5"/></symbol>
+  <symbol id="i-gas" viewBox="0 0 24 24"><path d="M9 2h6M10 2v3M14 2v3"/><rect x="6" y="5" width="12" height="17" rx="5"/><path d="M6 12h12"/></symbol>
+  <symbol id="i-therm" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-van" viewBox="0 0 24 24"><path d="M2 17V7a2 2 0 0 1 2-2h11l5 5v7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 17V7M7 12l5-5 5 5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+</svg>
 <main>
-  <header><h1>Hymphrey</h1><span class="room" id="room"></span></header>
-  <div class="status"><span class="dot" id="dot"></span><span id="status">Verbinden…</span></div>
-  <div class="alarm" id="alarm"></div>
-  <div class="status" id="gps"></div>
+  <header>
+    <div>
+      <div class="hello" id="hello">Hallo</div>
+      <h1>Hymphrey</h1>
+      <div class="status"><span class="dot" id="dot"></span><span id="status">Verbinden…</span></div>
+    </div>
+    <div class="room" id="room" hidden><svg class="i"><use href="#i-therm"/></svg><b id="roomT">--</b><span id="roomH">binnen</span></div>
+  </header>
 
-  <section id="dash" hidden>
-    <div class="gauges" id="gauges"></div>
-    <div class="tiles" id="tiles"></div>
-    <div class="ctrl" id="ctrl" hidden>
-      <button id="fridgeBtn">Koelkast</button>
-      <div class="msg" id="ctrlMsg"></div>
+  <div class="alarm" id="alarm"></div>
+
+  <section id="dash" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="hero" id="hero">
+      <div class="ring">
+        <svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--track)" stroke-width="12"/>
+          <circle id="ringArc" cx="66" cy="66" r="56" fill="none" stroke="var(--green)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 351.9" transform="rotate(-90 66 66)" style="transition:stroke-dasharray .6s"/></svg>
+        <div class="in"><svg class="i" id="ringIc" style="width:20px;height:20px;color:var(--green)"><use href="#i-bat"/></svg>
+          <span class="pct" id="soc">--</span><span class="lbl" id="socSub"></span></div>
+      </div>
+      <div class="facts">
+        <div class="fact"><span>Huishoudaccu</span><b id="fV">--</b></div>
+        <div class="fact"><span id="fAl">Stroom</span><b id="fA">--</b></div>
+        <div class="fact" id="fStartW"><span>Startaccu</span><b id="fS">--</b></div>
+      </div>
     </div>
-    <div class="ctrl" id="hctrl" hidden>
-      <div class="tiles" id="hTiles" style="margin-top:0"></div>
+
+    <div class="row3">
+      <div class="mini" id="mZon"><div class="ic" style="background:rgba(255,200,60,0.14);color:var(--yellow)"><svg class="i"><use href="#i-sun"/></svg></div>
+        <span class="lbl">Zon</span><b id="zW">--</b><small id="zS"></small></div>
+      <div class="mini" id="mWal"><div class="ic" style="background:rgba(79,176,255,0.14);color:var(--blue)"><svg class="i"><use href="#i-plug"/></svg></div>
+        <span class="lbl">Walstroom</span><b id="wA">--</b><small id="wS"></small></div>
+      <div class="mini" id="mDc"><div class="ic" style="background:rgba(255,255,255,0.08);color:#c4cad2"><svg class="i"><use href="#i-bolt"/></svg></div>
+        <span class="lbl">DC-DC</span><b id="dV">--</b><small id="dS"></small></div>
+    </div>
+
+    <section class="grp" id="laadGrp" hidden>
+      <h2>Laadmodus <small id="acTxt"></small></h2>
+      <div class="seg" id="seg">
+        <button data-m="0"><svg class="i"><use href="#i-garage"/></svg>Stalling</button>
+        <button data-m="1"><svg class="i"><use href="#i-tent"/></svg>Camping</button>
+        <button data-m="2"><svg class="i"><use href="#i-power"/></svg>Lader uit</button>
+      </div>
+      <div class="note" id="laadUit"></div>
+      <div class="note" id="laadMsg"></div>
+    </section>
+
+    <section class="grp">
+      <h2>Bediening</h2>
+      <div class="row2">
+        <div class="ctl dis" id="cBoiler" role="button" tabindex="0">
+          <div class="top"><div class="ic" id="cBoilerIc"><svg class="i"><use href="#i-drop"/></svg></div><span class="sw" id="cBoilerSw"></span></div>
+          <div><b>Boiler</b><small id="cBoilerS">niet bereikbaar</small></div>
+        </div>
+        <div class="ctl dis" id="cFridge" role="button" tabindex="0">
+          <div class="top"><div class="ic" id="cFridgeIc"><svg class="i"><use href="#i-fridge"/></svg></div><span class="sw" id="cFridgeSw"></span></div>
+          <div><b>Koelkast</b><small id="cFridgeS">--</small></div>
+        </div>
+        <div class="ctl dis" id="cHeat" role="button" tabindex="0">
+          <div class="top"><div class="ic" id="cHeatIc"><svg class="i"><use href="#i-heat"/></svg></div><span class="sw" id="cHeatSw"></span></div>
+          <div><b>Accuverwarming</b><small id="cHeatS">--</small></div>
+        </div>
+        <div class="ctl dis" id="cGas" title="2 s vasthouden: zomer/winter-LPG">
+          <div class="top"><div class="ic" id="cGasIc"><svg class="i"><use href="#i-gas"/></svg></div><span class="chip" id="cGasChip">zomer</span></div>
+          <div><b>Gas</b><small id="cGasS">--</small></div>
+        </div>
+      </div>
+      <div class="note" id="boilerMsg"></div>
+      <div class="note" id="ctrlMsg"></div>
+    </section>
+
+    <div class="panel" id="hctrl" hidden>
+      <div class="row2"><div class="val2"><span>Accu</span><b id="hTB">--</b></div><div class="val2"><span>Plaat</span><b id="hTP">--</b></div></div>
       <div class="hstate" id="hState"></div>
-      <div class="hsub" id="hSub"></div>
-      <button id="heatBtn">Verwarmen</button>
-      <div class="msg" id="heatMsg"></div>
+      <div class="note" id="hSub" style="padding:0 2px"></div>
+      <button class="big go" id="heatBtn">Verwarmen</button>
+      <div class="note" id="heatMsg" style="padding:0 2px"></div>
     </div>
-    <div class="ctrl" id="bctrl" hidden>
-      <div class="tiles"><div class="tile"><div class="label">Boiler</div><div class="value" id="bState">--</div></div></div>
-      <button id="boilerBtn">Boiler</button>
-      <div class="msg" id="boilerMsg"></div>
+
+    <div class="row2">
+      <div class="mini"><span class="lbl" style="margin:0">Verbruikt</span><b id="xAh">--</b></div>
+      <div class="mini"><span class="lbl" style="margin:0">Accu leeg over</span><b id="xTtg">--</b></div>
     </div>
+
+    <section class="grp" id="luikGrp" hidden>
+      <h2>Dakluiken <small id="luikSum"></small></h2>
+      <div class="panel" style="gap:14px">
+        <div class="camper" id="camper"></div>
+        <div class="hl" id="luikList"></div>
+        <div class="note" id="luikAge" style="padding:0 2px"></div>
+      </div>
+    </section>
+
+    <section class="grp" id="posGrp" hidden>
+      <h2>Waar staat de camper</h2>
+      <div class="mapcard">
+        <div id="map"></div>
+        <div class="mapinfo">
+          <div class="place"><div class="ic" style="width:40px;height:40px;border-radius:13px;background:rgba(79,176,255,0.14);color:var(--blue)"><svg class="i"><use href="#i-pin"/></svg></div>
+            <div style="min-width:0"><b id="posName">Camper</b><small id="posSub"></small></div></div>
+          <div class="row2" id="posBtns">
+            <a class="big" id="navBtn" target="_blank" rel="noopener"><svg class="i"><use href="#i-nav"/></svg>Navigeer</a>
+            <button class="big grey" id="shareBtn"><svg class="i"><use href="#i-share"/></svg>Delen</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </section>
 
   <section class="setup" id="setup" hidden>
-    <p>Vul de code van je CYD in (REMOTE_ID in victron_config.h).</p>
+    <p>Vul de code van je camper in (REMOTE_ID in victron_config.h).</p>
     <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bijv. c1a67cd204e6d6d8">
-    <button id="save">Opslaan</button>
+    <button class="big" id="save">Opslaan</button>
   </section>
-  <footer id="foot"></footer>
+  <footer>
+    <div class="status" id="gps"></div>
+    <div id="foot"></div>
+  </footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// Instellingen (gelijk aan victron_config.h van de CYD)
+// Instellingen (gelijk aan victron_config.h)
 const BROKER = "wss://broker.hivemq.com:8884/mqtt";
-const SOLAR_MAX_W = 250, CHARGER_MAX_A = 15, CURRENT_MAX_A = 30;
 const STALE_S = 60;  // apparaat langer stil (op het moment van versturen) = geen signaal
+// Dakluiken, zelfde volgorde als op het GPS-bordje. x = plek in het bovenaanzicht (0 = achter, 1 = voor), s = maat
+const HATCHES = [
+  { name: "Voor", x: 0.80, s: 36 },
+  { name: "Groot luik", x: 0.48, s: 56 },
+  { name: "Badkamer", x: 0.10, s: 36 },
+  { name: "Keuken", x: 0.28, s: 40 },
+];
 
 const STATES = { 0: "uit", 1: "laag vermogen", 2: "storing", 3: "bulk", 4: "absorptie", 5: "druppelladen",
   6: "opslag", 7: "egaliseren", 9: "omvormen", 11: "voeding", 245: "opstarten", 247: "herstel",
   252: "ext. besturing" };
 const ALARMS = ["accu-spanning laag", "accu-spanning hoog", "laadtoestand laag", "startaccu laag",
   "startaccu hoog", "temperatuur laag", "temperatuur hoog", "middenspanning"];
+const MODES = ["Stalling", "Camping", "Lader uit"];
+const MODE_UITLEG = ["De camper zet de lader aan onder 30 % en weer uit bij 80 %.",
+  "De lader blijft aan, de camper schakelt niets.",
+  "De lader blijft uit (alleen noodlading onder 30 %)."];
 
 const $ = id => document.getElementById(id);
 let last = null, lastArrived = 0, client = null, topicBase = "";
@@ -126,8 +320,8 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 // ---------- code (kanaal) uit de link of uit het geheugen van de browser ----------
 function getCode() {
   const h = location.hash.replace(/^#/, "").trim();
-  if (h) { try { localStorage.setItem("cydCode", h); } catch (e) {} return h; }
-  try { return localStorage.getItem("cydCode") || ""; } catch (e) { return ""; }
+  if (h) { store.set("cydCode", h); return h; }
+  return store.get("cydCode") || "";
 }
 // ---------- verbinding ----------
 function connect(code) {
@@ -135,11 +329,11 @@ function connect(code) {
   client = mqtt.connect(BROKER, { clientId: "tel-" + Math.random().toString(16).slice(2, 10),
     reconnectPeriod: 5000, connectTimeout: 15000 });
   client.on("connect", () => {
-    client.subscribe("hymphrey/" + code + "/status");
-    client.subscribe("hymphrey/" + code + "/boiler/status");
+    client.subscribe(topicBase + "/status");
+    client.subscribe(topicBase + "/boiler/status");
     render(); renderBoiler();
   });
-  client.on("reconnect", () => setStatus("bad", "Opnieuw verbinden met de server…"));
+  client.on("reconnect", () => setStatus("bad", "Opnieuw verbinden…"));
   client.on("offline", () => setStatus("bad", "Geen internet op deze telefoon"));
   client.on("message", (t, payload) => {
     if (t.endsWith("/boiler/status")) {
@@ -150,11 +344,12 @@ function connect(code) {
     catch (e) { setStatus("bad", "Onleesbaar bericht ontvangen"); }
   });
   setInterval(() => { render(); renderBoiler(); }, 10000);  // "x min geleden" bijwerken
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); renderBoiler(); } });
   setTimeout(() => { if (!last && client.connected) setStatus("warn", "Verbonden, nog geen gegevens van de camper"); }, 6000);
 }
 
 function setStatus(cls, text) { $("dot").className = "dot " + cls; $("status").textContent = text; }
+function greet() { const h = new Date().getHours(); $("hello").textContent = h < 6 ? "Goedenacht" : h < 12 ? "Goedemorgen" : h < 18 ? "Goedemiddag" : "Goedenavond"; }
 
 function ago(sec) {
   if (sec < 60) return "zojuist";
@@ -164,179 +359,196 @@ function ago(sec) {
   if (h < 48) return h + " uur " + (m % 60 ? (m % 60) + " min " : "") + "geleden";
   return Math.round(h / 24) + " dagen geleden";
 }
+const hhmm = ms => new Date(ms).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+function whenTxt(ms) {
+  const d = new Date(ms), now = new Date();
+  if (d.toDateString() === now.toDateString()) return hhmm(ms);
+  return d.toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
 
-// ---------- tekenen ----------
+// ---------- hulpjes ----------
 const fmt = (v, d) => (v === null || v === undefined || isNaN(v)) ? "--" : Number(v).toFixed(d).replace(".", ",");
-const sgn = (v, d) => (v > 0 ? "+" : "") + fmt(v, d);
+const sgn = (v, d) => (v > 0 ? "+ " : v < 0 ? "− " : "") + fmt(Math.abs(v), d);
 const ok = dev => dev && dev.age >= 0 && dev.age <= STALE_S;
 const noSignal = dev => !dev || dev.age < 0 ? "nog niet gezien" : "geen signaal";
-
-// Boog zoals op de CYD: 240 graden, opening onderaan
-function arcPath(cx, cy, r, a0, a1) {
-  // a in graden: 0 = onderkant, met de klok mee
-  const p = a => [cx - r * Math.sin(a * Math.PI / 180), cy + r * Math.cos(a * Math.PI / 180)];
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
-
-function gaugeHTML({ name, value, min, max, centerZero, text, unit, sub, subColor, off }) {
-  const cx = 60, cy = 58, r = 46, sw = 10;
-  let fill = "";
-  if (value !== null && !isNaN(value)) {
-    const f = (Math.min(max, Math.max(min, value)) - min) / (max - min);
-    const a = 60 + 240 * f;
-    if (centerZero) {
-      if (a > 181) fill = arcPath(cx, cy, r, 180, a);
-      else if (a < 179) fill = arcPath(cx, cy, r, a, 180);
-    } else if (a > 61) fill = arcPath(cx, cy, r, 60, a);
-  }
-  const zero = centerZero ? `<rect x="${cx - 1}" y="${cy - r - sw / 2 - 2}" width="2" height="${sw + 4}" fill="#fff"/>` : "";
-  return `<div class="gauge${off ? " off" : ""}">
-    <svg viewBox="0 0 120 104" role="img" aria-label="${name} ${text} ${unit}">
-      <path d="${arcPath(cx, cy, r, 60, 300)}" stroke="var(--track)" stroke-width="${sw}" fill="none" stroke-linecap="round"/>
-      ${fill ? `<path d="${fill}" stroke="var(--blue)" stroke-width="${sw}" fill="none" stroke-linecap="round"/>` : ""}
-      ${zero}
-      <text x="${cx}" y="${cy + 6}" text-anchor="middle" class="val" ${text === "--" ? 'style="fill:var(--dim)"' : ""}>${text}</text>
-      <text x="${cx}" y="${cy + 24}" text-anchor="middle" class="unit">${unit}</text>
-    </svg>
-    <div class="name">${name}</div>
-    <div class="sub" style="${subColor ? "color:" + subColor : ""}">${sub || ""}</div>
-  </div>`;
-}
-
-function tile(label, value, color) {
-  return `<div class="tile"><div class="label">${label}</div><div class="value"${color ? ` style="color:${color}"` : ""}>${value}</div></div>`;
-}
-
 function socColor(s) { return s >= 50 ? "var(--green)" : s >= 20 ? "var(--yellow)" : "var(--red)"; }
 function ttgText(m) {
   if (m === undefined || m < 0) return "--";
   if (m >= 60 * 24 * 10) return "> 10 dagen";
-  return Math.floor(m / 60) + "u" + String(m % 60).padStart(2, "0");
+  return Math.floor(m / 60) + " u " + String(m % 60).padStart(2, "0");
 }
 function stateText(dev) { return STATES[dev.st] ?? ("status " + dev.st); }
+function setIc(id, bg, color) { const e = $(id); e.style.background = bg; e.style.color = color; }
+function getPin() {
+  let pin = store.get("pin");
+  if (!pin) { pin = (prompt("Pincode") || "").trim(); if (!pin) return null; store.set("pin", pin); }
+  return pin;
+}
+// Opdracht voor het motorscherm: blijft op de server staan, het motorscherm haalt hem op bij zijn volgende wifi-ronde
+function sendCmd(fields, storeKey, want, msgEl) {
+  if (!last || !client || !client.connected) { alert("Geen verbinding met de server"); return; }
+  const pin = getPin(); if (!pin) return;
+  const id = Date.now();
+  client.publish(topicBase + "/cmd", JSON.stringify(Object.assign({ id, pin }, fields)), { qos: 1, retain: true }, err => {
+    if (err) { $(msgEl).textContent = "Versturen mislukt"; return; }
+    for (const k of ["fridgeCmd", "heatCmd", "laderCmd"]) if (k !== storeKey) store.set(k, null);  // er kan er maar één tegelijk
+    store.set(storeKey, id + "," + want);
+    render();
+  });
+}
+// Stand van een opdracht: null = geen, anders {busy, done, okay, text}
+function cmdState(d, storeKey, texts) {
+  const pend = store.get(storeKey);
+  if (!pend) return null;
+  const [pid, want] = pend.split(",");
+  if (d.rc && String(d.rc.id) === pid) {
+    if (d.rc.res === "bezig") return { want, busy: true, text: texts.busy };
+    if (d.rc.res === "gelukt") return { want, done: true, okay: true, text: "✓ " + texts.ok(want) };
+    if (d.rc.res === "pincode fout") { store.set("pin", null); store.set(storeKey, null); return { want, done: true, text: "Pincode fout, probeer opnieuw" }; }
+    return { want, done: true, text: texts.fail };
+  }
+  const min = Math.round((Date.now() - Number(pid)) / 60000);
+  if (min > 20) { store.set(storeKey, null); return { want, done: true, text: "Geen reactie van de camper" }; }
+  return { want, busy: true, text: `Opdracht klaargezet${min > 0 ? " (" + min + " min geleden)" : ""}, de camper haalt hem binnen ${d.iv || 5} min op…` };
+}
 
+// ---------- tekenen ----------
 function render() {
+  greet();
   if (!last) return;
   const d = last;
   $("dash").hidden = false;
 
-  // Hoe oud is het bericht? (tijd van de CYD, anders aankomst)
+  // Hoe oud is het bericht?
   const sentMs = d.t ? d.t * 1000 : lastArrived;
   const ageS = Math.max(0, (Date.now() - sentMs) / 1000);
   const iv = (d.iv || 5) * 60;
-  const when = new Date(sentMs).toLocaleString("nl-NL", { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  if (ageS < iv * 2.5) setStatus("ok", `Bijgewerkt ${ago(ageS)} (${when})`);
-  else setStatus("warn", `Laatste stand ${ago(ageS)} (${when}) – camper niet online?`);
+  if (ageS < iv * 2.5) setStatus("ok", `Online · ${ago(ageS)}`);
+  else setStatus("warn", `Laatste stand ${ago(ageS)} (${whenTxt(sentMs)})`);
 
-  // Binnentemperatuur in de kop
-  $("room").textContent = d.ruuvi && d.ruuvi.age >= 0 && d.ruuvi.age < 300 && d.ruuvi.t !== null
-    ? `${fmt(d.ruuvi.t, 1)}°C${d.ruuvi.h !== null ? "  " + fmt(d.ruuvi.h, 0) + "%" : ""}` : "";
+  // Binnentemperatuur
+  const r = d.ruuvi, rOk = r && r.age >= 0 && r.age < 300 && r.t !== null;
+  $("room").hidden = !rOk;
+  if (rOk) { $("roomT").textContent = fmt(r.t, 1) + "°"; $("roomH").textContent = r.h !== null ? fmt(r.h, 0) + " % vocht" : "binnen"; }
 
   const a = d.accu || {}, z = d.zon || {}, l = d.lader || {}, c = d.dcdc || {}, k = d.koel || {};
-  const g = [];
 
-  // Accu (SOC)
+  // Accu-ring
   const hv = d.accuverw, hvOn = hv && hv.beurt && hv.age >= 0 && hv.age < 60;
-  if (ok(a)) g.push(gaugeHTML({ name: "Accu", value: a.soc, min: 0, max: 100, text: fmt(a.soc, 0), unit: "%",
-    sub: hvOn ? (hv.aan ? "verwarmt" : "verwarmen gepauzeerd") : a.ttg >= 0 && a.a < 0 ? "nog " + ttgText(a.ttg) : (a.a > 0.05 ? "laadt" : ""),
-    subColor: hvOn ? (hv.aan ? "var(--orange)" : "var(--yellow)") : "" }));
-  else g.push(gaugeHTML({ name: "Accu", value: null, min: 0, max: 1, text: "--", unit: "%", sub: noSignal(a), subColor: "var(--orange)" }));
+  const socOk = ok(a) && a.soc !== null;
+  const col = socOk ? socColor(a.soc) : "var(--dim)";
+  $("ringArc").setAttribute("stroke-dasharray", (socOk ? 351.9 * Math.max(0, Math.min(100, a.soc)) / 100 : 0).toFixed(1) + " 351.9");
+  $("ringArc").setAttribute("stroke", col);
+  $("ringIc").style.color = col;
+  $("soc").textContent = socOk ? fmt(a.soc, 0) + "%" : "--";
+  $("socSub").textContent = !ok(a) ? noSignal(a) : hvOn ? (hv.aan ? "verwarmt" : "verwarmen gepauzeerd") : a.a > 0.05 ? "laadt op" : a.a < -0.05 ? "ontlaadt" : "rust";
+  $("socSub").style.color = !ok(a) ? "var(--orange)" : hvOn ? "var(--orange)" : "";
+  $("fV").textContent = ok(a) ? fmt(a.v, 2) + " V" : "--";
+  $("fA").textContent = ok(a) ? sgn(a.a, 1) + " A" : "--";
+  $("fA").style.color = ok(a) ? (a.a > 0.05 ? "var(--green)" : a.a < -0.05 ? "var(--orange)" : "") : "";
+  $("fStartW").hidden = a.start === undefined;
+  $("fS").textContent = ok(a) && a.start !== undefined ? fmt(a.start, 2) + " V" : "--";
+  $("fS").style.color = ok(a) ? (a.start < 12.0 ? "var(--red)" : a.start < 12.4 ? "var(--yellow)" : "") : "";
+  $("xAh").textContent = ok(a) ? fmt(a.ah, 1) + " Ah" : "--";
+  $("xTtg").textContent = ok(a) && a.a < -0.05 ? ttgText(a.ttg) : ok(a) ? "laadt / rust" : "--";
 
-  // Stroom (vanuit het midden)
-  if (ok(a)) g.push(gaugeHTML({ name: "Verbruik", value: a.a, min: -CURRENT_MAX_A, max: CURRENT_MAX_A, centerZero: true,
-    text: sgn(a.a, 1), unit: "A", sub: a.a < -0.05 ? "ontladen" : a.a > 0.05 ? "laden" : "rust" }));
-  else g.push(gaugeHTML({ name: "Verbruik", value: null, min: 0, max: 1, text: "--", unit: "A", sub: noSignal(a), subColor: "var(--orange)" }));
-
-  // Zon
+  // Zon / walstroom / DC-DC
   const zonAct = ok(z) && (z.st !== 0 || z.w > 0);
-  g.push(gaugeHTML({ name: "Solar", value: ok(z) ? z.w : null, min: 0, max: SOLAR_MAX_W, text: ok(z) ? String(z.w) : "--", unit: "W",
-    sub: ok(z) ? `${stateText(z)} · vandaag ${fmt(z.kwh * 1000, 0)} Wh` : noSignal(z),
-    subColor: ok(z) ? (z.err ? "var(--red)" : "") : "var(--orange)", off: ok(z) && !zonAct }));
-
-  // 230V-lader
+  $("mZon").classList.toggle("off", !zonAct);
+  $("zW").textContent = ok(z) ? z.w + " W" : "--";
+  $("zS").textContent = ok(z) ? `${fmt(z.kwh * 1000, 0)} Wh vandaag` : noSignal(z);
   const laderAct = ok(l) && !l.uit && l.st !== 0;
-  g.push(gaugeHTML({ name: "Walstroom", value: laderAct ? l.a : null, min: 0, max: CHARGER_MAX_A,
-    text: laderAct ? fmt(l.a, 1) : "--", unit: "A",
-    sub: laderAct ? stateText(l) : ok(l) || (l && l.age >= 0) ? "uit" : noSignal(l),
-    subColor: l.err ? "var(--red)" : "", off: !laderAct }));
-
-  // DC-DC (laden tijdens rijden)
+  $("mWal").classList.toggle("off", !laderAct);
+  $("wA").textContent = laderAct ? fmt(l.a, 1) + " A" : "uit";
+  $("wS").textContent = laderAct ? stateText(l) : l.err ? "storing" : d.stekker && d.stekker.ac ? "230V aangesloten" : "";
   const dcAct = ok(c) && c.st !== 0;
-  g.push(gaugeHTML({ name: "DC-DC lader", value: dcAct ? c.vout : null, min: 10, max: 15,
-    text: dcAct ? fmt(c.vout, 1) : "--", unit: "V",
-    sub: dcAct ? stateText(c) : ok(c) ? "uit" : noSignal(c), subColor: c.err ? "var(--red)" : "", off: !dcAct }));
+  $("mDc").classList.toggle("off", !dcAct);
+  $("dV").textContent = dcAct ? fmt(c.vout, 1) + " V" : "uit";
+  $("dS").textContent = dcAct ? stateText(c) : "";
 
-  $("gauges").innerHTML = g.join("");
-
-  // Tegels
-  const t = [];
-  // 230V-aansluiting (de wifi-stekker van de lader is alleen bereikbaar als de camper aan de 230V hangt)
-  const st = d.stekker;
-  if (st && st.ac !== undefined)
-    t.push(tile("230V · " + (st.mode !== undefined ? ["Stalling", "Camping", "Lader uit"][st.mode] : st.auto ? "Stalling" : "Camping"),
-      st.ac ? "aangesloten" : "niet aangesloten",
-      st.ac ? "var(--yellow)" : "var(--grey)"));
-  t.push(tile("Accuspanning", ok(a) ? fmt(a.v, 2) + " V" : "--"));
-  if (a.start !== undefined) t.push(tile("Startaccu", ok(a) ? fmt(a.start, 2) + " V" : "--",
-    ok(a) ? (a.start < 12.0 ? "var(--red)" : a.start < 12.4 ? "var(--yellow)" : "") : ""));
-  t.push(tile("Verbruikt", ok(a) ? fmt(a.ah, 1) + " Ah" : "--"));
-  if (k.age >= 0 && k.age < 180) {
-    t.push(tile("Koelkast", k.aan ? k.k + " °C" : "uit", k.aan ? "" : "var(--grey)"));
-    if (k.aan) t.push(tile("Vriezer", k.v + " °C"));
-  } else if (k.age !== undefined) {
-    t.push(tile("Koelkast", "--", "var(--dim)"));
-  }
-  // De MPPT zendt geen paneelspanning (z.v = accuspanning), wel de laadstroom naar de accu
-  if (ok(z)) t.push(tile("Laadstroom solar", fmt(z.a, 1) + " A"));
-  const gt = gasTile(d.gas);
-  if (gt) t.unshift(gt);
-  $("tiles").innerHTML = t.join("");
-  renderCtrl(d, k);
+  renderLader(d);
+  renderFridge(d, k);
   renderHeat(d);
+  renderGas(d.gas);
+  renderLuiken(d);
+  renderPos(d);
 
   // Alarm van de SmartShunt
   const al = ok(a) && a.alarm ? ALARMS.filter((_, i) => a.alarm & (1 << i)) : [];
-  $("alarm").style.display = al.length ? "block" : "none";
-  $("alarm").textContent = al.length ? "Alarm: " + al.join(", ") : "";
+  $("alarm").style.display = al.length ? "flex" : "none";
+  $("alarm").innerHTML = al.length ? '<svg class="i"><use href="#i-warn"/></svg><span>Alarm: ' + al.join(", ") + "</span>" : "";
 
-  $("foot").textContent = d.up ? `CYD draait ${ago(d.up).replace(" geleden", "")} · stuurt elke ${d.iv} min` : "";
+  $("foot").textContent = d.up ? `${d.bron === "motorscherm" ? "Motorscherm" : "Camper"} draait ${ago(d.up).replace(" geleden", "")} · stuurt elke ${d.iv} min` : "";
 }
 
-// ---------- accuverwarming (bordje onder de stoel, via de CYD) ----------
-// Tik op de Accu-meter = paneel open/dicht. Verwarmen/Stoppen gaat via de CYD (pincode), die het met Bluetooth doorgeeft.
+// ---------- laadmodus (Stalling / Camping / Lader uit) ----------
+function renderLader(d) {
+  const st = d.stekker;
+  $("laadGrp").hidden = !st || st.mode === undefined;
+  if ($("laadGrp").hidden) return;
+  $("acTxt").textContent = st.ac ? "230V aangesloten" : "geen 230V";
+  $("acTxt").style.color = st.ac ? "var(--yellow)" : "";
+  const cs = cmdState(d, "laderCmd", { busy: "De camper zet de laadmodus om…", ok: w => "Laadmodus is nu " + MODES[w], fail: "Omzetten mislukt" });
+  const waitMode = cs && cs.busy ? Number(cs.want) : -1;
+  document.querySelectorAll("#seg button").forEach(b => {
+    const m = Number(b.dataset.m);
+    b.className = m === waitMode ? "wait" : m === st.mode && waitMode < 0 ? "on" : "";
+    b.disabled = !d.rc || waitMode >= 0;
+  });
+  $("laadUit").textContent = MODE_UITLEG[st.mode] + (st.ac ? "" : " Zonder 230V schakelt de lader niet.");
+  $("laadMsg").textContent = !d.rc ? "Bediening uit (geen pincode ingesteld)" : cs ? cs.text : "";
+  $("laadMsg").className = "note" + (cs && cs.okay ? " good" : cs && cs.done ? " bad" : "");
+}
+$("seg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled || !last || !last.stekker) return;
+  const m = Number(b.dataset.m);
+  if (m === last.stekker.mode) return;
+  if (!confirm(`Laadmodus op ${MODES[m]} zetten?`)) return;
+  sendCmd({ lader: m }, "laderCmd", m, "laadMsg");
+});
+
+// ---------- koelkast ----------
+function renderFridge(d, k) {
+  const el = $("cFridge"), reach = d.rc && k.age >= 0 && k.age < 600, fresh = k.age >= 0 && k.age < 180;
+  const cs = d.rc ? cmdState(d, "fridgeCmd", { busy: "De camper schakelt de koelkast nu…", ok: w => "Koelkast is " + (w === "1" ? "aan" : "uit") + "gezet", fail: "Schakelen mislukt (koelkast niet bereikbaar?)" }) : null;
+  el.className = "ctl" + (!reach ? " dis" : "") + (fresh && k.aan ? " cold" : "") + (cs && cs.busy ? " busy" : "");
+  $("cFridgeSw").className = "sw" + (fresh && k.aan ? " on" : "");
+  $("cFridgeSw").style.background = fresh && k.aan ? "var(--blue2)" : "";
+  setIc("cFridgeIc", fresh && k.aan ? "var(--blue2)" : "rgba(110,200,255,0.16)", fresh && k.aan ? "#fff" : "var(--ice)");
+  $("cFridgeS").textContent = !fresh ? (k.age === undefined ? "niet gezien" : "niet bereikbaar") : k.aan ? `${k.k}° · vriezer ${k.v}°` : "uit";
+  $("ctrlMsg").textContent = cs ? cs.text : "";
+  $("ctrlMsg").className = "note" + (cs && cs.okay ? " good" : cs && cs.done ? " bad" : "");
+}
+$("cFridge").onclick = () => {
+  const d = last; if (!d || $("cFridge").classList.contains("dis") || $("cFridge").classList.contains("busy")) return;
+  const want = d.koel && d.koel.aan ? 0 : 1;
+  if (!confirm(`Koelkast ${want ? "AAN" : "UIT"}zetten?`)) return;
+  sendCmd({ koelkast: want }, "fridgeCmd", want, "ctrlMsg");
+};
+
+// ---------- accuverwarming (bordje onder de stoel, via het motorscherm) ----------
 const HEAT_BUDGET_AH = 4;
 const HEAT_REASONS = { 1: "gestopt", 2: "klaar: accu warm genoeg", 3: "verwarmen gepauzeerd", 4: "accusensor weg",
   5: "plaatsensor weg", 6: "gestopt: maximale tijd", 7: "gestopt: budget op", 8: "geen accugegevens",
   9: "updatestand", 10: "accu al warm genoeg" };
 let heatOpen = store.get("heatOpen") === "1";
-$("gauges").addEventListener("click", e => {
-  const gEl = e.target.closest(".gauge");
-  if (!gEl || gEl !== $("gauges").firstElementChild) return;
+$("cHeat").onclick = () => {
+  if ($("cHeat").classList.contains("dis")) return;
   heatOpen = !heatOpen;
   store.set("heatOpen", heatOpen ? "1" : "0");
   render();
   if (heatOpen) $("hctrl").scrollIntoView({ behavior: "smooth", block: "nearest" });
-});
-
+};
 function renderHeat(d) {
-  const h = d.accuverw;
-  $("hctrl").hidden = !heatOpen;
-  if (!heatOpen) return;
-  const btn = $("heatBtn"), msg = $("heatMsg"), stEl = $("hState"), sub = $("hSub");
-  const fresh = h && h.age >= 0 && h.age < 60;
-  // minuten zelf doortellen vanaf het bericht (de CYD stuurt maar eens per paar minuten)
+  const h = d.accuverw, fresh = h && h.age >= 0 && h.age < 60;
   const sentMs = d.t ? d.t * 1000 : lastArrived;
   const liveMin = h ? h.min + Math.max(0, Math.floor((Date.now() - sentMs) / 60000)) : 0;
-  const standVan = new Date(sentMs).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
   const tc = v => v === null || v === undefined ? "--" : fmt(v, 1) + " °C";
-  $("hTiles").innerHTML = tile("Accu", fresh ? tc(h.tb) : "--",
-      fresh && h.tb !== null ? (h.tb >= 8 ? "var(--green)" : h.tb < 5 ? "#9ecfff" : "") : "var(--dim)") +
-    tile("Plaat", fresh ? tc(h.tp) : "--", fresh && h.beurt ? "var(--orange)" : fresh ? "" : "var(--dim)");
 
-  let st = "", col = "var(--grey)", s2 = "";
-  if (!h) st = "Accuverwarming: nog niet gezien door de CYD";
-  else if (!fresh) { st = "Accuverwarming niet bereikbaar"; col = "var(--dim)"; }
+  let st = "", col = "var(--grey)";
+  if (!h) st = "nog niet gezien";
+  else if (!fresh) { st = "niet bereikbaar"; col = "var(--dim)"; }
   else if (h.src & 8) { st = "updatestand"; col = "var(--blue)"; }
   else if (h.beurt && !h.aan) { st = `verwarmen gepauzeerd · ${liveMin} min`; col = "var(--yellow)"; }
   else if (h.beurt) { st = `verwarmt · ${liveMin} min`; col = "var(--orange)"; }
@@ -347,79 +559,64 @@ function renderHeat(d) {
   else if (h.r === 6 || h.r === 7) { st = HEAT_REASONS[h.r]; col = "var(--orange)"; }
   else if (h.r === 1) st = "gestopt";
   else st = "gereed";
-  if (fresh && h.beurt) s2 = `matjes ${fmt(h.ah, 1)} van ${fmt(HEAT_BUDGET_AH, 1)} Ah`;
-  else if (fresh) s2 = h.src & 1 ? "zon beschikbaar" : h.src & 2 ? "230V aanwezig" : h.src & 4 ? "motor laadt" : "geen laadbron";
-  if (fresh) s2 += ` · stand van ${standVan}`;
-  stEl.textContent = st; stEl.style.color = col; sub.textContent = s2;
 
   const running = fresh && h.beurt;
+  $("cHeat").className = "ctl" + (!h ? " dis" : "") + (running ? " hot" : "");
+  $("cHeatSw").className = "sw" + (running ? " on" : "");
+  $("cHeatSw").style.background = running ? "var(--orange)" : "";
+  setIc("cHeatIc", running ? "var(--orange)" : "rgba(255,110,90,0.14)", running ? "#fff" : "#ff7a66");
+  $("cHeatS").textContent = running ? st : fresh && h.tb !== null ? `${running ? "aan" : "uit"} · accu ${fmt(h.tb, 1)}°` : st;
+
+  $("hctrl").hidden = !heatOpen || !h;
+  if ($("hctrl").hidden) return;
+  $("hTB").textContent = fresh ? tc(h.tb) : "--";
+  $("hTB").style.color = fresh && h.tb !== null ? (h.tb >= 8 ? "var(--green)" : h.tb < 5 ? "var(--ice)" : "") : "var(--dim)";
+  $("hTP").textContent = fresh ? tc(h.tp) : "--";
+  $("hTP").style.color = fresh && h.beurt ? "var(--orange)" : fresh ? "" : "var(--dim)";
+  $("hState").textContent = "Accuverwarming: " + st; $("hState").style.color = col;
+  let s2 = "";
+  if (fresh && h.beurt) s2 = `matjes ${fmt(h.ah, 1)} van ${fmt(HEAT_BUDGET_AH, 1)} Ah`;
+  else if (fresh) s2 = h.src & 1 ? "zon beschikbaar" : h.src & 2 ? "230V aanwezig" : h.src & 4 ? "motor laadt" : "geen laadbron";
+  if (fresh) s2 += ` · stand van ${hhmm(sentMs)}`;
+  $("hSub").textContent = s2;
+
+  const btn = $("heatBtn");
   btn.textContent = running ? "Stoppen" : "Verwarmen";
-  btn.className = running ? "stop" : "go";
+  btn.className = "big " + (running ? "stop" : "go");
   const canStart = fresh && !(h.src & 8) && (h.fl & 8) && (h.fl & 16) && (h.tb === null || h.tb < 8);
   btn.disabled = !d.rc || !(running || canStart);
-
-  // opdracht onderweg?
-  const pend = store.get("heatCmd");  // "id,stand"
-  const [pid, pwant] = pend ? pend.split(",") : [];
-  msg.textContent = !d.rc ? "Bediening uit (geen pincode ingesteld op de CYD)" : "";
-  if (pid && d.rc && String(d.rc.id) === pid) {
-    if (d.rc.res === "bezig") { msg.textContent = "De camper geeft de opdracht nu door…"; btn.disabled = true; }
-    else if (d.rc.res === "gelukt") msg.textContent = "✓ " + (pwant === "1" ? "Verwarmen gestart" : "Verwarmen gestopt");
-    else if (d.rc.res === "pincode fout") { msg.textContent = "Pincode fout, probeer opnieuw"; store.set("pin", null); }
-    else msg.textContent = "Mislukt (accuverwarming niet bereikbaar?)";
-  } else if (pid) {
-    const min = Math.round((Date.now() - Number(pid)) / 60000);
-    msg.textContent = `Opdracht klaargezet${min > 0 ? " (" + min + " min geleden)" : ""}, de camper haalt hem binnen ${d.iv || 5} min op…`;
-    btn.disabled = true;
-    if (min > 20) { store.set("heatCmd", null); msg.textContent = "Geen reactie van de camper"; btn.disabled = false; }
-  }
+  const cs = d.rc ? cmdState(d, "heatCmd", { busy: "De camper geeft de opdracht nu door…", ok: w => w === "1" ? "Verwarmen gestart" : "Verwarmen gestopt", fail: "Mislukt (accuverwarming niet bereikbaar?)" }) : null;
+  if (cs && cs.busy) btn.disabled = true;
+  $("heatMsg").textContent = !d.rc ? "Bediening uit (geen pincode ingesteld)" : cs ? cs.text : "";
+  $("heatMsg").className = "note" + (cs && cs.okay ? " good" : cs && cs.done ? " bad" : "");
 }
-
 $("heatBtn").onclick = () => {
-  if (!last || !client || !client.connected) { alert("Geen verbinding met de server"); return; }
-  const h = last.accuverw || {};
+  const h = (last && last.accuverw) || {};
   const want = h.beurt ? 0 : 1;
   if (!confirm(want ? "Accu verwarmen starten?" : "Accu verwarmen stoppen?")) return;
-  let pin = store.get("pin");
-  if (!pin) { pin = (prompt("Pincode") || "").trim(); if (!pin) return; store.set("pin", pin); }
-  const id = Date.now();
-  client.publish(topicBase + "/cmd", JSON.stringify({ id, pin, accuverw: want }), { qos: 1, retain: true }, err => {
-    if (err) { $("heatMsg").textContent = "Versturen mislukt"; return; }
-    store.set("heatCmd", id + "," + want);
-    render();
-  });
+  sendCmd({ accuverw: want }, "heatCmd", want, "heatMsg");
 };
 
-// ---------- gasfles (Mopeka, via de CYD) ----------
-// De CYD stuurt het percentage voor zomer- (z) en winter-LPG (w); 2 s vasthouden op de tegel = wisselen (bewaard op deze telefoon).
+// ---------- gasfles (Mopeka) ----------
+// Percentage voor zomer- (z) en winter-LPG (w); 2 s vasthouden op de tegel = wisselen (bewaard op deze telefoon)
 const GAS_BATT_LOW_V = 2.5;
-function gasBottleSVG(pct, color) {
-  const h = pct > 0 ? Math.max(2, Math.round(19 * pct / 100)) : 0;
-  return `<svg viewBox="0 0 22 32" width="20" height="29" style="vertical-align:-5px;margin-left:8px" aria-hidden="true">
-    <rect x="8.5" y="0" width="5" height="3" fill="${color}"/>
-    <rect x="5" y="3.5" width="12" height="5" rx="2" fill="none" stroke="${color}" stroke-width="1.5"/>
-    <rect x="2" y="9" width="18" height="22" rx="5" fill="none" stroke="${color}" stroke-width="2"/>
-    ${h ? `<rect x="4.5" y="${29 - h}" width="13" height="${h}" rx="1" fill="${color}"/>` : ""}
-  </svg>`;
-}
-function gasTile(g) {
-  if (!g || g.age === undefined || g.age < 0) return "";
+function renderGas(g) {
+  const el = $("cGas");
+  if (!g || g.age === undefined || g.age < 0) { el.className = "ctl dis"; $("cGasS").textContent = "niet gezien"; return; }
   const winter = store.get("lpgWinter") === "1";
   const pct = winter ? g.w : g.z;
   const fresh = g.gage >= 0 && g.gage < 1800 && pct >= 0;
   const low = g.age < 1800 && g.bat !== null && g.bat > 0 && g.bat < GAS_BATT_LOW_V;
-  const color = fresh ? "var(--green)" : "var(--dim)";
-  const label = "Gas · " + (winter ? "winter" : "zomer") + "-LPG" +
-    (low ? ' · <span style="color:var(--red)">batterij bijna leeg</span>' : "");
-  return `<div class="tile" id="gasTile" style="cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none" title="2 s vasthouden: zomer/winter-LPG">
-    <div class="label">${label}</div>
-    <div class="value" style="color:${color}">${fresh ? pct + "%" : "--"}${gasBottleSVG(fresh ? pct : 0, color)}</div></div>`;
+  el.className = "ctl";
+  $("cGasChip").textContent = winter ? "winter" : "zomer";
+  const c = !fresh ? "var(--dim)" : pct < 15 ? "var(--red)" : pct < 30 ? "var(--yellow)" : "var(--green)";
+  setIc("cGasIc", "rgba(52,210,123,0.14)", c);
+  $("cGasS").textContent = low ? "batterij sensor bijna leeg" : fresh ? pct + " % in de fles" : "--";
+  $("cGasS").style.color = low ? "var(--red)" : c;
 }
-// 2 s vasthouden (niet bewegen) = wisselen; zo gaat het niet per ongeluk
 let gasHold = null, gasHoldXY = null;
 function gasHoldStop() { clearTimeout(gasHold); gasHold = null; }
-$("tiles").addEventListener("pointerdown", e => {
-  if (!e.target.closest("#gasTile")) return;
+$("cGas").addEventListener("pointerdown", e => {
   gasHoldStop();
   gasHoldXY = [e.clientX, e.clientY];
   gasHold = setTimeout(() => {
@@ -429,101 +626,121 @@ $("tiles").addEventListener("pointerdown", e => {
     render();
   }, 2000);
 });
-$("tiles").addEventListener("pointermove", e => {
-  if (gasHold && Math.hypot(e.clientX - gasHoldXY[0], e.clientY - gasHoldXY[1]) > 15) gasHoldStop();  // scrollen
+$("cGas").addEventListener("pointermove", e => {
+  if (gasHold && Math.hypot(e.clientX - gasHoldXY[0], e.clientY - gasHoldXY[1]) > 15) gasHoldStop();
 });
-for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("tiles").addEventListener(ev, gasHoldStop);
-$("tiles").addEventListener("contextmenu", e => { if (e.target.closest("#gasTile")) e.preventDefault(); });
+for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("cGas").addEventListener(ev, gasHoldStop);
+$("cGas").addEventListener("contextmenu", e => e.preventDefault());
 
-// ---------- koelkast bedienen ----------
-// De opdracht blijft op de server staan; de CYD haalt hem op bij zijn volgende wifi-ronde (max. ~5 min)
-function renderCtrl(d, k) {
-  $("ctrl").hidden = !d.rc;
-  if (!d.rc) return;
-  if (!(k.age >= 0 && k.age < 600)) {  // CYD ziet de koelkast niet (te ver weg of uit)
-    $("fridgeBtn").textContent = "Koelkast aan/uit";
-    $("fridgeBtn").disabled = true;
-    $("ctrlMsg").textContent = "Koelkast niet bereikbaar: de CYD ziet hem nu niet";
-    return;
-  }
-  const pend = store.get("fridgeCmd");  // "id,stand"
-  const [pid, pwant] = pend ? pend.split(",") : [];
-  const btn = $("fridgeBtn"), msg = $("ctrlMsg");
-  btn.textContent = k.aan ? "Koelkast uitzetten" : "Koelkast aanzetten";
-  btn.disabled = false;
-  if (pid && String(d.rc.id) === pid) {
-    if (d.rc.res === "bezig") { msg.textContent = "De camper schakelt de koelkast nu…"; btn.disabled = true; }
-    else if (d.rc.res === "gelukt") { msg.textContent = "✓ Koelkast is " + (pwant === "1" ? "aan" : "uit") + "gezet"; }
-    else if (d.rc.res === "pincode fout") { msg.textContent = "Pincode fout, probeer opnieuw"; store.set("pin", null); }
-    else msg.textContent = "Schakelen mislukt (koelkast niet bereikbaar?)";
-  } else if (pid) {
-    const min = Math.round((Date.now() - Number(pid)) / 60000);
-    msg.textContent = `Opdracht klaargezet${min > 0 ? " (" + min + " min geleden)" : ""}, de camper haalt hem binnen ${d.iv || 5} min op…`;
-    btn.disabled = true;
-    if (min > 20) { store.set("fridgeCmd", null); msg.textContent = "Geen reactie van de camper"; btn.disabled = false; }
-  } else msg.textContent = "";
+// ---------- dakluiken (Shelly-sensoren via het GPS-bordje) ----------
+function renderLuiken(d) {
+  const L = d.luiken;
+  $("luikGrp").hidden = !L || !L.s;
+  if ($("luikGrp").hidden) return;
+  const sentMs = d.t ? d.t * 1000 : lastArrived;
+  const stale = L.age < 0 || L.age > 900;  // langer dan 15 min niets gehoord
+  let open = 0, known = 0, cam = "", list = "";
+  HATCHES.forEach((h, i) => {
+    const s = L.s[i] || 0, deg = (L.d || [])[i] || 0;
+    const cls = s === 2 ? "open" : s === 1 ? "closed" : "";
+    if (s === 2) open++;
+    if (s) known++;
+    const box = `width:${h.s}px;height:${h.s}px;left:calc(${(h.x * 100).toFixed(0)}% - ${h.s / 2}px)`;
+    cam += `<div class="h ${cls}${stale && s ? " stale" : ""}" style="${box}">${s === 2 ? '<svg class="i" style="width:18px;height:18px;stroke-width:2.2"><use href="#i-up"/></svg>' : ""}</div>`;
+    const txt = s === 2 ? "open" + (deg > 0 && deg < 255 ? ` · ${deg}°` : "") : s === 1 ? "dicht" : "geen sensor";
+    const tc = s === 2 ? "var(--orange)" : s === 1 ? "var(--green)" : "var(--grey)";
+    list += `<div${s ? "" : ' style="opacity:.5"'}><i class="${cls}"></i><span>${h.name}</span><em style="color:${tc}${s ? "" : ";font-weight:400;font-size:12px"}">${txt}</em></div>`;
+  });
+  $("camper").innerHTML = cam;
+  $("luikList").innerHTML = list;
+  $("luikSum").textContent = !known ? "" : open ? open + " open" : "alles dicht";
+  $("luikSum").style.color = open ? "var(--orange)" : "var(--green)";
+  $("luikAge").textContent = stale ? "Geen recente stand van de sensoren" : `Stand van ${hhmm(sentMs - L.age * 1000)}`;
 }
 
-$("fridgeBtn").onclick = () => {
-  if (!last || !client || !client.connected) { alert("Geen verbinding met de server"); return; }
-  const want = last.koel && last.koel.aan ? 0 : 1;
-  if (!confirm(`Koelkast ${want ? "AAN" : "UIT"}zetten?`)) return;
-  let pin = store.get("pin");
-  if (!pin) { pin = (prompt("Pincode") || "").trim(); if (!pin) return; store.set("pin", pin); }
-  const id = Date.now();
-  client.publish(topicBase + "/cmd", JSON.stringify({ id, pin, koelkast: want }), { qos: 1, retain: true }, err => {
-    if (err) { $("ctrlMsg").textContent = "Versturen mislukt"; return; }
-    store.set("fridgeCmd", id + "," + want);
-    render();
-  });
+// ---------- waar staat de camper (kaart) ----------
+let map = null, marker = null, placeFor = "", placeName = "";
+function renderPos(d) {
+  const p = d.pos;
+  $("posGrp").hidden = !p || !p.t || typeof L === "undefined";
+  if ($("posGrp").hidden) return;
+  const ll = [p.la, p.lo];
+  if (!map) {
+    map = L.map("map", { zoomControl: false, attributionControl: true }).setView(ll, 15);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    const icon = L.divIcon({ className: "", html: '<div class="pin"><svg class="i"><use href="#i-van"/></svg></div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+    marker = L.marker(ll, { icon }).addTo(map);
+  } else if (marker.getLatLng().distanceTo(ll) > 5) { marker.setLatLng(ll); map.panTo(ll); }
+  const ageMin = (Date.now() / 1000 - p.t) / 60;
+  const src = p.src === 1 ? "eigen GPS" : "GPS-bordje";
+  $("posSub").textContent = (ageMin < 15 ? "nu · " : "laatst gezien " + whenTxt(p.t * 1000) + " · ") + src + (p.sat ? ` · ${p.sat} satellieten` : "");
+  $("navBtn").href = `https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`;
+  $("shareBtn").hidden = !navigator.share;
+  // plaatsnaam (alleen opnieuw opvragen als de camper verplaatst is)
+  const key = p.la.toFixed(3) + "," + p.lo.toFixed(3);
+  if (key !== placeFor) {
+    placeFor = key;
+    fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.la}&longitude=${p.lo}&localityLanguage=nl`)
+      .then(r => r.json()).then(j => {
+        placeName = [j.locality || j.city, j.countryCode && j.countryCode !== "NL" ? j.countryName : ""].filter(Boolean).join(", ");
+        $("posName").textContent = placeName || "Camper";
+      }).catch(() => {});
+  }
+}
+$("shareBtn").onclick = () => {
+  const p = last && last.pos; if (!p) return;
+  navigator.share({ title: "Hier staat de camper", text: placeName ? "Hier staat de camper: " + placeName : "Hier staat de camper",
+    url: `https://www.google.com/maps/search/?api=1&query=${p.la},${p.lo}` }).catch(() => {});
 };
 
-// ---------- boiler bedienen ----------
-// Het boilerbordje is zelf altijd online (wifi + MQTT): een opdracht wordt binnen een paar seconden uitgevoerd.
-// Status: {t, sw (aan via de schakelaar op het paneel), rel (op afstand aan = 70 graden), aan, led (rode ledje = storing), rc:{id,res}}
+// ---------- boiler (eigen bordje, altijd online, reageert binnen seconden) ----------
+// Status: {t, sw (aan via de schakelaar op het paneel), rel (op afstand aan = 70 graden), aan, led (storing), rc:{id,res}}
 function boilerOnline() {
   if (!boiler) return false;
   const sent = boiler.t ? boiler.t * 1000 : boilerArrived;
-  return Date.now() - sent < 3 * 60 * 1000;  // stuurt minstens elke minuut
+  return Date.now() - sent < 3 * 60 * 1000;
 }
-
 function renderBoiler() {
   if (!boiler) return;
   $("dash").hidden = false;
-  $("bctrl").hidden = false;
-  const b = boiler, on = boilerOnline(), btn = $("boilerBtn"), msg = $("boilerMsg"), st = $("bState");
+  const b = boiler, on = boilerOnline(), el = $("cBoiler"), msg = $("boilerMsg"), st = $("cBoilerS");
   if (!on) {
-    st.textContent = "niet bereikbaar"; st.style.color = "var(--dim)";
-    btn.textContent = "Boiler aan/uit"; btn.disabled = true;
-    msg.textContent = "Het boilerbordje is niet online (uitgezet of geen wifi)";
+    el.className = "ctl dis"; st.textContent = "niet bereikbaar"; st.style.color = "";
+    $("cBoilerSw").className = "sw"; $("cBoilerSw").style.background = "";
+    setIc("cBoilerIc", "rgba(255,140,60,0.14)", "var(--orange)");
+    msg.textContent = "";
     return;
   }
   const panel = b.sw && !b.rel;
-  st.textContent = (b.led ? "⚠ storing · " : "") + (b.rel ? "aan, 70°" : panel ? "aan via paneel" : "uit");
-  st.style.color = b.led ? "var(--red)" : b.aan ? "var(--orange)" : "var(--grey)";
-  btn.textContent = b.rel ? "Boiler uitzetten" : "Boiler aanzetten (70°)";
-  btn.disabled = panel;
-  const pend = store.get("boilerCmd");  // "id,stand"
+  const pend = store.get("boilerCmd");
   const [pid, pwant] = pend ? pend.split(",") : [];
-  if (b.led) msg.textContent = "Boilerstoring: het rode ledje op het boilerpaneel brandt";
-  else if (panel) msg.textContent = "Staat aan met de schakelaar op het paneel; uitzetten kan alleen daar";
+  let busy = false;
+  el.className = "ctl" + (b.aan ? " hot" : "") + (panel ? " dis" : "");
+  $("cBoilerSw").className = "sw" + (b.aan ? " on" : "");
+  $("cBoilerSw").style.background = b.aan ? "var(--orange)" : "";
+  setIc("cBoilerIc", b.aan ? "var(--orange)" : "rgba(255,140,60,0.14)", b.aan ? "#fff" : "var(--orange)");
+  st.textContent = (b.led ? "⚠ storing · " : "") + (b.rel ? "aan · 70 °C" : panel ? "aan via paneel" : "uit");
+  st.style.color = b.led ? "var(--red)" : "";
+  msg.className = "note";
+  if (b.led) { msg.textContent = "Boilerstoring: het rode ledje op het boilerpaneel brandt"; msg.className = "note bad"; }
+  else if (panel) msg.textContent = "De boiler staat aan met de schakelaar op het paneel; uitzetten kan alleen daar";
   else if (pid && String(b.rc && b.rc.id) === pid) {
-    if (b.rc.res === "gelukt") msg.textContent = "✓ Boiler is " + (pwant === "1" ? "aan" : "uit") + "gezet";
+    if (b.rc.res === "gelukt") { msg.textContent = "✓ Boiler is " + (pwant === "1" ? "aan" : "uit") + "gezet"; msg.className = "note good"; }
     else if (b.rc.res === "pincode fout") { msg.textContent = "Pincode fout, probeer opnieuw"; store.set("pin", null); }
     else msg.textContent = "Schakelen mislukt (" + b.rc.res + ")";
     store.set("boilerCmd", null);
   } else if (pid) {
     if (Date.now() - Number(pid) > 60000) { store.set("boilerCmd", null); msg.textContent = "Geen reactie van de boiler"; }
-    else { msg.textContent = "Versturen…"; btn.disabled = true; }
+    else { msg.textContent = "Versturen…"; busy = true; }
   }
+  if (busy) el.classList.add("busy");
 }
-
-$("boilerBtn").onclick = () => {
-  if (!boiler || !client || !client.connected) { alert("Geen verbinding met de server"); return; }
+$("cBoiler").onclick = () => {
+  const el = $("cBoiler");
+  if (!boiler || !client || !client.connected || el.classList.contains("dis") || el.classList.contains("busy")) return;
   const want = boiler.rel ? 0 : 1;
   if (!confirm(`Boiler ${want ? "AAN (70°)" : "UIT"}zetten?`)) return;
-  let pin = store.get("pin");
-  if (!pin) { pin = (prompt("Pincode") || "").trim(); if (!pin) return; store.set("pin", pin); }
+  const pin = getPin(); if (!pin) return;
   const id = Date.now();
   client.publish(topicBase + "/boiler/cmd", JSON.stringify({ id, pin, boiler: want }), { qos: 1, retain: true }, err => {
     if (err) { $("boilerMsg").textContent = "Versturen mislukt"; return; }
@@ -532,40 +749,43 @@ $("boilerBtn").onclick = () => {
     setTimeout(renderBoiler, 61000);
   });
 };
+for (const id of ["cBoiler", "cFridge", "cHeat"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $(id).click(); } });
 
 // ---------- GPS: positie van deze telefoon naar het keukenscherm (plaatsnaam + buitentemperatuur) ----------
-// Via ntfy.sh, topic met de geheime code erin (staat niet in deze pagina op GitHub).
-// Versturen bij de eerste goede positie, daarna bij > 100 m verplaatsing of elke 15 minuten.
+// Via ntfy.sh, topic met de geheime code erin. Versturen bij de eerste goede positie, daarna bij > 100 m of elke 15 minuten.
 function startGps(code) {
-  if (!navigator.geolocation) { $("gps").textContent = "📍 geen GPS in deze browser"; return; }
+  const gps = t => { $("gps").innerHTML = '<svg class="i" style="width:14px;height:14px"><use href="#i-phone"/></svg><span></span>'; $("gps").lastChild.textContent = t; };
+  if (!navigator.geolocation) { gps("geen GPS in deze browser"); return; }
   const url = "https://ntfy.sh/hymphrey-gps-" + code;
   let sent = null;  // {lat, lon, t}
-  const dist = (a, b, c, d) => {  // meters tussen twee punten
+  const dist = (a, b, c, d) => {
     const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r;
     return Math.sqrt(x * x + y * y) * 6371000;
   };
   navigator.geolocation.watchPosition(p => {
     const { latitude: lat, longitude: lon, accuracy: acc } = p.coords;
-    if (acc > 200) { $("gps").textContent = "📍 wacht op nauwkeurige positie (± " + Math.round(acc) + " m)"; return; }
+    if (acc > 200) { gps("telefoon: wacht op nauwkeurige positie (± " + Math.round(acc) + " m)"); return; }
     const now = Date.now();
-    // niet opnieuw bij (bijna) dezelfde plek, tenzij 15 min voorbij of duidelijk nauwkeuriger
     if (sent && dist(sent.lat, sent.lon, lat, lon) < 100 && now - sent.t < 15 * 60000 && acc > sent.acc / 2) return;
     const prev = sent;
-    sent = { lat, lon, acc, t: now };  // meteen: anders gaan twee snelle posities allebei de deur uit
+    sent = { lat, lon, acc, t: now };
     const body = lat.toFixed(5) + "," + lon.toFixed(5) + "," + Math.round(acc);
     fetch(url, { method: "POST", body, headers: { "Cache": "yes" } })
       .then(r => {
         if (!r.ok) throw new Error(r.status);
-        $("gps").textContent = "📍 positie verstuurd naar het keukenscherm (± " + Math.round(acc) + " m, " +
-          new Date(now).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) + ")";
+        gps("telefoonpositie naar het keukenscherm (± " + Math.round(acc) + " m, " + hhmm(now) + ")");
       })
-      .catch(() => { sent = prev; $("gps").textContent = "📍 positie versturen mislukt, probeert het zo opnieuw"; });
+      .catch(() => { sent = prev; gps("telefoonpositie versturen mislukt, probeert het zo opnieuw"); });
   }, e => {
-    $("gps").textContent = e.code === 1 ? "📍 locatie niet toegestaan (zet aan in de browser)" : "📍 geen GPS-positie";
+    gps(e.code === 1 ? "locatie niet toegestaan (zet aan in de instellingen)" : "geen GPS-positie op de telefoon");
   }, { enableHighAccuracy: true, maximumAge: 60000, timeout: 60000 });
 }
 
+// ---------- app (installeren / offline openen) ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 // ---------- starten ----------
+greet();
 const code = getCode();
 if (!code) {
   $("setup").hidden = false;
