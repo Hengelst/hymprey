@@ -313,6 +313,7 @@ const MODE_UITLEG = ["De camper zet de lader aan onder 30 % en weer uit bij 80 %
 
 const $ = id => document.getElementById(id);
 let last = null, lastArrived = 0, client = null, topicBase = "";
+let luikK = null;  // dakluiken van de keuken (eigen bericht, bij elke wifi-ronde van de keuken)
 let boiler = null, boilerArrived = 0;  // status van het boilerbordje (eigen wifi, reageert binnen seconden)
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -331,11 +332,16 @@ function connect(code) {
   client.on("connect", () => {
     client.subscribe(topicBase + "/status");
     client.subscribe(topicBase + "/boiler/status");
+    client.subscribe(topicBase + "/luiken");
     render(); renderBoiler();
   });
   client.on("reconnect", () => setStatus("bad", "Opnieuw verbinden…"));
   client.on("offline", () => setStatus("bad", "Geen internet op deze telefoon"));
   client.on("message", (t, payload) => {
+    if (t.endsWith("/luiken")) {
+      try { luikK = JSON.parse(payload.toString()); if (last) render(); else renderLuiken({}); } catch (e) {}
+      return;
+    }
     if (t.endsWith("/boiler/status")) {
       try { boiler = JSON.parse(payload.toString()); boilerArrived = Date.now(); renderBoiler(); } catch (e) {}
       return;
@@ -633,7 +639,15 @@ for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("cGas").addEv
 $("cGas").addEventListener("contextmenu", e => e.preventDefault());
 
 // ---------- dakluiken (Shelly-sensoren via het GPS-bordje) ----------
+// Twee bronnen: het motorscherm (via het GPS-bordje) en de keuken (eigen bericht). De nieuwste stand telt.
+function bestLuiken(d) {
+  const a = d && d.luiken && d.luiken.s ? { t: d.t, luiken: d.luiken } : null;
+  const k = luikK && luikK.s ? { t: luikK.t, luiken: luikK } : null;
+  if (!a || !k) return a || k || {};
+  return k.t - k.luiken.age >= a.t - a.luiken.age ? k : a;
+}
 function renderLuiken(d) {
+  d = bestLuiken(d);
   const L = d.luiken;
   $("luikGrp").hidden = !L || !L.s;
   if ($("luikGrp").hidden) return;
